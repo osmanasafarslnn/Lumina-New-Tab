@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Yeni Sekme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- Arka plan -->
+<div id="bg-layer"></div>
+<div id="bg-overlay"></div>
+
+<!-- Efektler -->
+<div id="effects-layer">
+  <div id="aurora-layer"></div>
+  <canvas id="particle-canvas" style="position:absolute;inset:0;pointer-events:none;display:none;"></canvas>
+</div>
+
+<!-- Araç çubuğu -->
+<div id="toolbar">
+  <div class="tbtn" id="btn-ai"      title="AI Asistan"  onclick="toggleAI()">✦</div>
+  <div class="tbtn" id="btn-edit"    title="Düzenle"     onclick="toggleEdit()">✎</div>
+  <div class="tbtn" id="btn-settings"title="Ayarlar"     onclick="openSettings()">⚙</div>
+</div>
+
+<!-- Ana içerik -->
+<div id="app">
+
+  <!-- Saat -->
+  <div id="clock-wrap">
+    <div id="time-display">
+      <span id="t-hours">00</span>
+      <span class="colon" id="t-colon">:</span>
+      <span id="t-mins">00</span>
+      <span class="colon" style="font-size:0.55em;padding-bottom:0.08em;opacity:0.3" id="t-colon2">:</span>
+      <span id="t-secs" style="font-size:0.55em;padding-bottom:0.06em;opacity:0.55">00</span>
+    </div>
+    <div id="date-display"></div>
+  </div>
+
+  <!-- Arama -->
+  <div id="search-wrap">
+    <div id="search-box">
+      <span id="search-engine-icon">G</span>
+      <span style="color:rgba(255,255,255,.25);font-size:14px;">🔍</span>
+      <input id="search-input" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Ara veya adres gir..."
+        onkeydown="handleSearch(event)"
+        onfocus="showHistory()"
+        onblur="setTimeout(hideHistory,180)"
+        oninput="filterHistory(this.value)"/>
+      <span id="voice-btn" title="Sesli ara" onclick="voiceSearch()">🎙</span>
+    </div>
+    <div id="search-history-dropdown">
+      <div class="history-label">Son aramalar</div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Kısayollar -->
+  <div id="shortcuts-wrap"></div>
+
+  <!-- Widget grid -->
+  <div id="widget-grid">
+
+    <!-- Hava durumu -->
+    <div class="card widget-card" id="weather-card">
+      <div class="widget-label">Hava Durumu</div>
+      <div class="w-top">
+        <div>
+          <div class="w-temp" id="w-temp">22°C</div>
+          <div class="w-desc" id="w-desc">parçalı bulutlu</div>
+          <div class="w-city" id="w-city">Şehriniz</div>
+        </div>
+        <div class="w-icon" id="w-icon">⛅</div>
+      </div>
+      <div class="w-stats">
+        <div class="w-stat"><span class="w-stat-icon">🌡</span><div class="w-stat-info"><span class="w-stat-label">Hissedilen</span><span class="w-stat-val" id="w-feels">20°C</span></div></div>
+        <div class="w-stat"><span class="w-stat-icon">💧</span><div class="w-stat-info"><span class="w-stat-label">Nem</span><span class="w-stat-val" id="w-hum">58%</span></div></div>
+        <div class="w-stat"><span class="w-stat-icon">🌬</span><div class="w-stat-info"><span class="w-stat-label">Rüzgar</span><span class="w-stat-val" id="w-wind">3.2 m/s</span></div></div>
+        <div class="w-stat"><span class="w-stat-icon">☀️</span><div class="w-stat-info"><span class="w-stat-label">UV İndeks</span><span class="w-stat-val" id="w-uv">4</span></div></div>
+      </div>
+      <div class="w-sun">
+        <div class="w-sun-item">🌅 <span id="w-sunrise">06:12</span></div>
+        <div class="w-sun-item">🌇 <span id="w-sunset">20:45</span></div>
+      </div>
+      <div class="w-forecast" id="w-forecast"></div>
+      <div class="w-api-hint" id="w-api-hint" style="display:none;">⚠ Canlı veri için API anahtarı ekleyin</div>
+    </div>
+
+    <!-- Yapılacaklar -->
+    <div class="card widget-card" id="todo-card">
+      <div class="widget-label">Görevler · <span id="todo-count">0</span> bekliyor</div>
+      <div class="todo-input-row">
+        <input class="todo-input" id="todo-input" placeholder="Görev ekle..." onkeydown="todoKey(event)"/>
+        <button class="todo-add-btn" onclick="addTodo()">+</button>
+      </div>
+      <div class="todo-list" id="todo-list"></div>
+    </div>
+
+    <!-- Pomodoro -->
+    <div class="card widget-card" id="pomo-card">
+      <div class="widget-label">Pomodoro</div>
+      <div class="pomo-phase-label" id="pomo-phase">Odaklanma</div>
+      <div class="pomo-ring-wrap">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/>
+          <circle id="pomo-arc" cx="50" cy="50" r="42" fill="none"
+            stroke="#6366f1" stroke-width="5" stroke-linecap="round"
+            stroke-dasharray="263.9" stroke-dashoffset="0"
+            style="transition:stroke-dashoffset 1s linear,stroke .4s ease"/>
+        </svg>
+        <div class="pomo-inner">
+          <div class="pomo-time-display" id="pomo-time">25:00</div>
+          <div class="pomo-phase-icon" id="pomo-icon">🧠</div>
+        </div>
+      </div>
+      <div class="pomo-sessions-count" id="pomo-sessions">0 seans tamamlandı</div>
+      <div class="pomo-controls">
+        <button class="pomo-btn pomo-reset-btn" onclick="resetPomo()">↺</button>
+        <button class="pomo-btn pomo-play-btn" id="pomo-play-btn" onclick="togglePomo()">▶</button>
+      </div>
+    </div>
+
+    <!-- Alıntılar -->
+    <div class="card widget-card" id="quotes-card">
+      <div class="quote-icon-mark">"</div>
+      <div class="quote-body">
+        <p class="quote-text" id="quote-text"></p>
+        <p class="quote-author" id="quote-author"></p>
+      </div>
+      <div class="quote-footer">
+        <span class="quote-category" id="quote-category"></span>
+        <span class="quote-refresh" onclick="nextQuote()" title="Sonraki alıntı">↻</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AI Paneli -->
+<div id="ai-panel">
+  <div id="ai-header">
+    <div id="ai-icon">✦</div>
+    <div>
+      <div class="ai-header-name">AI Asistan</div>
+      <div class="ai-header-sub" id="ai-provider-label">Claude tarafından</div>
+    </div>
+    <div id="ai-close-btn" onclick="toggleAI()">✕</div>
+  </div>
+  <div id="ai-quick-prompts">
+    <button class="ai-qp-btn" onclick="sendAI('Günümü özetleme konusunda yardım et')">Günümü özetle</button>
+    <button class="ai-qp-btn" onclick="sendAI('Bir programlama ipucu ver')">Kod ipucu</button>
+    <button class="ai-qp-btn" onclick="sendAI('İlginç bir şey anlat')">İlginç bilgi</button>
+    <button class="ai-qp-btn" onclick="sendAI('Kısa bir haiku yaz')">Haiku yaz</button>
+  </div>
+  <div id="ai-messages"></div>
+  <div id="ai-input-row">
+    <input id="ai-input" placeholder="Bir şeyler sor..." onkeydown="aiKey(event)"/>
+    <button id="ai-send-btn" onclick="sendAI()">➤</button>
+  </div>
+</div>
+
+<!-- Ayarlar Paneli -->
+<div id="settings-panel">
+  <div id="settings-backdrop" onclick="closeSettings()"></div>
+  <div id="settings-box">
+    <div id="settings-sidebar">
+      <div class="settings-logo">✦ Lumina</div>
+      <div class="stab active" id="stab-background" onclick="showTab('background')"><span class="stab-icon">🖼</span>Arka Plan</div>
+      <div class="stab" id="stab-theme"      onclick="showTab('theme')">     <span class="stab-icon">🎨</span>Tema</div>
+      <div class="stab" id="stab-search"     onclick="showTab('search')">    <span class="stab-icon">🔍</span>Arama</div>
+      <div class="stab" id="stab-clock"      onclick="showTab('clock')">     <span class="stab-icon">🕐</span>Saat</div>
+      <div class="stab" id="stab-weather"    onclick="showTab('weather')">   <span class="stab-icon">⛅</span>Hava Durumu</div>
+      <div class="stab" id="stab-shortcuts"  onclick="showTab('shortcuts')"> <span class="stab-icon">⚡</span>Kısayollar</div>
+      <div class="stab" id="stab-productivity" onclick="showTab('productivity')"><span class="stab-icon">✅</span>Verimlilik</div>
+      <div class="stab" id="stab-effects"    onclick="showTab('effects')">   <span class="stab-icon">✨</span>Efektler</div>
+      <div class="stab" id="stab-ai"         onclick="showTab('ai')">        <span class="stab-icon">🤖</span>AI Asistan</div>
+      <div class="stab" id="stab-widgets"    onclick="showTab('widgets')">   <span class="stab-icon">▦</span>Widget'lar</div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-action" onclick="exportSettings()">⬇ Ayarları Dışa Aktar</div>
+      <div class="sidebar-action" onclick="document.getElementById('import-file').click()">⬆ Ayarları İçe Aktar</div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importSettings(event)"/>
+    </div>
+    <div id="settings-content"></div>
+    <div class="settings-close-btn" onclick="closeSettings()">✕</div>
+  </div>
+</div>
+
+<!-- Kısayol ekleme modal -->
+<div id="shortcut-modal" style="display:none">
+  <div class="modal-backdrop" onclick="if(event.target===this)closeShortcutModal()">
+    <div class="modal-box">
+      <div class="modal-title">Kısayol Ekle</div>
+      <input class="modal-input" id="sc-name" placeholder="İsim (ör. GitHub)" autocomplete="off"/>
+      <input class="modal-input" id="sc-url"  placeholder="URL (ör. github.com)" autocomplete="off"
+        onkeydown="if(event.key==='Enter')saveShortcut()"/>
+      <div class="modal-actions">
+        <button class="modal-btn cancel" onclick="closeShortcutModal()">İptal</button>
+        <button class="modal-btn confirm" onclick="saveShortcut()">Ekle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
